@@ -4,7 +4,8 @@
 #
 # Curves: mean over seeds, shaded +- std_scale * std (paper Fig. 5 uses half a std), optional uniform smoothing.
 # Table, per (env, policy), using the same metrics as the paper:
-#   max_avg  = max over evaluations of the seed-mean curve, +- std across seeds at that evaluation (Table 1)
+#   max_avg  = max over evaluations (excluding the untrained policy at index 0) of the seed-mean curve,
+#              +- std across seeds at that evaluation (Table 1)
 #   last10   = mean of the last 10 evaluations, averaged over seeds, +- std across seeds (Table 2)
 import argparse
 from collections import defaultdict
@@ -70,7 +71,7 @@ def main():
 			steps = np.arange(data.shape[1]) * args.eval_freq
 			mean, std = data.mean(axis=0), data.std(axis=0)
 
-			best = int(np.argmax(mean))
+			best = 1 + int(np.argmax(mean[1:]))  # index 0 = untrained policy, unused in the paper
 			last10 = data[:, -10:].mean(axis=1)
 			table.append(
 				f"| {env} | {policy} | {len(seeds)} | {steps[-1]:,} | {mean[best]:.1f} ± {std[best]:.1f} "
