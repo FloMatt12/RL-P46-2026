@@ -6,6 +6,8 @@
 #   python run_envs.py --workers 16 --tag paper_1M               # full sweep: paper hyperparameters, 1M steps, 10 seeds
 #   python run_envs.py --envs Pendulum-v1 --seeds 2 --max_timesteps 20000 --tag smoke
 #   python run_envs.py --envs MountainCarContinuous-v0 --tag mcar_noise05 -- --expl_noise 0.5   # extra args go to main.py
+#   python run_envs.py --overestimation --envs Swimmer-v5 --tag swimmer_overestimation           # value bias (overestimation.py)
+#   python run_envs.py --envs Humanoid-v5 --tag humanoid_lr3e-4 -- --actor_lr 3e-4 --critic_lr 3e-4
 # The first (CPU) sweep used: --hparams repo --max_timesteps 300000 --start_timesteps 25000 --seeds 3 (Pendulum: 100k, 1k).
 #
 # Output (results/<tag>/):
@@ -68,7 +70,31 @@ def result_is_complete(path, n_expected):
 	return evaluations.ndim == 1 and len(evaluations) == n_expected
 
 
+def overestimation_is_complete(path, max_timesteps):
+	# overestimation.py rewrites its .npz after every measurement, so a run is complete only when the
+	# last measurement is at max_timesteps.
+	if not path.exists():
+		return False
+	try:
+		with np.load(path, allow_pickle=False) as data:
+			return len(data["steps"]) > 0 and int(data["steps"][-1]) == max_timesteps
+	except (OSError, ValueError, EOFError, KeyError):
+		return False
+
+
 def build_command(policy, env, seed, max_timesteps, start_timesteps, args, out_dir):
+	if args.overestimation:
+		return [
+			sys.executable, "-u", str(ROOT / "overestimation.py"),
+			"--policy", policy,
+			"--env", env,
+			"--seed", str(seed),
+			"--max_timesteps", str(max_timesteps),
+			"--start_timesteps", str(start_timesteps),
+			"--measure_freq", str(args.measure_freq),
+			"--rollout_extra_steps", str(args.rollout_extra_steps),
+			"--results_dir", str(out_dir),
+		] + HPARAMS[args.hparams] + args.extra
 	return [
 		sys.executable, "-u", str(ROOT / "main.py"),
 		"--policy", policy,
@@ -150,6 +176,11 @@ def main():
 	parser.add_argument("--tag", default="part3_envs")              # results go to results/<tag>/
 	parser.add_argument("--no_start_after_hours", type=float, default=None)  # don't start new runs after this (job time limit)
 	parser.add_argument("--dry_run", action="store_true")
+	# --overestimation: run overestimation.py (critic estimate vs true discounted return) instead of main.py;
+	# results are {policy}_{env}_{seed}.npz with steps, estimate, true and episode_return.
+	parser.add_argument("--overestimation", action="store_true")
+	parser.add_argument("--measure_freq", type=int, default=10_000)
+	parser.add_argument("--rollout_extra_steps", type=int, default=1_000)  # see overestimation.measure_bias
 	parser.add_argument("extra", nargs=argparse.REMAINDER)          # after "--": passed through to main.py
 	args = parser.parse_args()
 	if args.extra and args.extra[0] == "--":
@@ -172,7 +203,11 @@ def main():
 				start_t = args.start_timesteps
 			for policy in args.policies:
 				name = f"{policy}_{env}_{seed}"
-				if result_is_complete(out_dir / f"{name}.npy", expected_evals(max_t, args.eval_freq)):
+				if args.overestimation:
+					complete = overestimation_is_complete(out_dir / f"{name}.npz", max_t)
+				else:
+					complete = result_is_complete(out_dir / f"{name}.npy", expected_evals(max_t, args.eval_freq))
+				if complete:
 					skipped += 1
 					continue
 				jobs.append((name, build_command(policy, env, seed, max_t, start_t, args, out_dir)))

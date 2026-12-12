@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs run_envs.py inside a RenkuLab job and saves the results with git, because a job's files are
-# deleted when it ends. Every SYNC_MINUTES (default 30) and at the end it commits results/**/*.npy and
+# deleted when it ends. Every SYNC_MINUTES (default 30) and at the end it commits results/**/*.npy (and .npz) and
 # manifest.json and pushes them. Logs are pushed once at the end (compressed).
 # At start it restores the results already pushed, so a restarted job skips finished runs.
 #
@@ -50,7 +50,7 @@ push_results() {  # $1 = commit message
 	for logs in "$REPO"/results/*/logs; do
 		[ -d "$logs" ] && tar -czf "$(dirname "$logs")/logs.$JOB_ID.log.tar.gz" -C "$(dirname "$logs")" logs
 	done
-	(cd "$REPO/results" && find . -newer "$MARK" \( -name '*.npy' -o -name '*.log.tar.gz' \) -print0 \
+	(cd "$REPO/results" && find . -newer "$MARK" \( -name '*.npy' -o -name '*.npz' -o -name '*.log.tar.gz' \) -print0 \
 		| xargs -0 -r cp --parents -t "$WT/results/")
 	(cd "$REPO/results" && find . -newer "$MARK" -name manifest.json) | while read -r m; do
 		mkdir -p "$WT/results/$(dirname "$m")"
