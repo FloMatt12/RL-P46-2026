@@ -60,6 +60,7 @@ if __name__ == "__main__":
 	parser.add_argument("--hidden_sizes", default=[256, 256], type=int, nargs=2) # Sizes of the two hidden layers (actor and critic)
 	parser.add_argument("--actor_lr", default=3e-4, type=float)     # Actor learning rate
 	parser.add_argument("--critic_lr", default=3e-4, type=float)    # Critic learning rate
+	parser.add_argument("--no_cdq", action="store_true")           # new (Part 3): TD3 without clipped double Q-learning (target uses Q1' only)
 	parser.add_argument("--results_dir", default="./results")       # new (Part 3): where the evaluation .npy is saved
 	args = parser.parse_args()
 	# new
@@ -113,6 +114,7 @@ if __name__ == "__main__":
 		kwargs["policy_noise"] = args.policy_noise * max_action
 		kwargs["noise_clip"] = args.noise_clip * max_action
 		kwargs["policy_freq"] = args.policy_freq
+		kwargs["clipped_double_q"] = not args.no_cdq
 		policy = TD3.TD3(**kwargs, **net_kwargs)
 	elif args.policy == "OurDDPG":
 		policy = OurDDPG.DDPG(**kwargs, **net_kwargs)

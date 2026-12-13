@@ -56,7 +56,7 @@ def make_policy(name, state_dim, action_dim, max_action, args):
         kwargs["policy_noise"] = args.policy_noise * max_action
         kwargs["noise_clip"] = args.noise_clip * max_action
         kwargs["policy_freq"] = args.policy_freq
-        return TD3.TD3(**kwargs, **net)
+        return TD3.TD3(**kwargs, **net, clipped_double_q=not args.no_cdq)
     if name == "DDQN_AC":
         kwargs["policy_noise"] = args.policy_noise * max_action
         kwargs["noise_clip"] = args.noise_clip * max_action
@@ -161,6 +161,7 @@ if __name__ == "__main__":
     parser.add_argument("--actor_lr", default=3e-4, type=float)                   # TD3/OurDDPG only (paper: 1e-3)
     parser.add_argument("--critic_lr", default=3e-4, type=float)                  # TD3/OurDDPG only (paper: 1e-3)
     parser.add_argument("--rollout_extra_steps", default=0, type=int)            # see measure_bias
+    parser.add_argument("--no_cdq", action="store_true")                        # TD3 only: target uses Q1' instead of min(Q1', Q2')
     parser.add_argument("--results_dir", default="./results/figure2")
     args = parser.parse_args()
 

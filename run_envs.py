@@ -8,6 +8,7 @@
 #   python run_envs.py --envs MountainCarContinuous-v0 --tag mcar_noise05 -- --expl_noise 0.5   # extra args go to main.py
 #   python run_envs.py --overestimation --envs Swimmer-v5 --tag swimmer_overestimation           # value bias (overestimation.py)
 #   python run_envs.py --envs Humanoid-v5 --tag humanoid_lr3e-4 -- --actor_lr 3e-4 --critic_lr 3e-4
+#   python run_envs.py --overestimation --envs Swimmer-v5 --policies TD3 --tag swimmer_td3_nocdq -- --no_cdq   # TD3 without clipped double Q
 # The first (CPU) sweep used: --hparams repo --max_timesteps 300000 --start_timesteps 25000 --seeds 3 (Pendulum: 100k, 1k).
 #
 # Output (results/<tag>/):
