@@ -80,7 +80,8 @@ class TD3(object):
 		policy_freq=2,
 		hidden_sizes=(256, 256),
 		actor_lr=3e-4,
-		critic_lr=3e-4
+		critic_lr=3e-4,
+		clipped_double_q=True
 	):
 
 		self.actor = Actor(state_dim, action_dim, max_action, hidden_sizes).to(device)
@@ -97,6 +98,7 @@ class TD3(object):
 		self.policy_noise = policy_noise
 		self.noise_clip = noise_clip
 		self.policy_freq = policy_freq
+		self.clipped_double_q = clipped_double_q  # False: target uses Q1' only (ablation)
 
 		self.total_it = 0
 
@@ -124,7 +126,7 @@ class TD3(object):
 
 			# Compute the target Q value
 			target_Q1, target_Q2 = self.critic_target(next_state, next_action)
-			target_Q = torch.min(target_Q1, target_Q2)
+			target_Q = torch.min(target_Q1, target_Q2) if self.clipped_double_q else target_Q1
 			target_Q = reward + not_done * self.discount * target_Q
 
 		# Get current Q estimates
