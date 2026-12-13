@@ -7,7 +7,7 @@ import pandas as pd
 # Configuration
 # --------------------------------------------------
 
-RESULTS_DIR = Path("results/part3_halfcheetah_td3_max_aggregation")
+RESULTS_DIR = Path("results/part3_halfcheetah_td3_mean_combined")
 ENV = "HalfCheetah-v5"
 POLICY = "TD3"
 
