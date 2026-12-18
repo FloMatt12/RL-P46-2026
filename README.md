@@ -68,8 +68,27 @@ Numerical results can be found in the paper, or from the learning curves. Video 
 
 
 
-### Part 3: other environments
-Tests whether TD3's advantage over DDPG ("OurDDPG", the paper's re-tuned DDPG) holds on environments not used in the paper: MuJoCo (Swimmer, Pusher, Humanoid, HumanoidStandup), Box2D (BipedalWalker, LunarLanderContinuous) and classic control (Pendulum, MountainCarContinuous).
+### Part 3: other environments (Claim 4 of the report)
+Tests whether TD3's advantage over DDPG ("OurDDPG", the paper's re-tuned DDPG) holds on environments not used in the paper: MuJoCo (Swimmer, Pusher, Humanoid, HumanoidStandup), Box2D (BipedalWalker, LunarLanderContinuous) and classic control (Pendulum, MountainCarContinuous). All runs use the paper's hyperparameters and protocol, 10 seeds (0-9) per method and environment, 1M steps (Pendulum 100k).
+
+**Main result** (last-10 evaluation average, mean over 10 seeds, Welch's t-test with Holm correction over the 8 environments): TD3 is significantly better only on LunarLanderContinuous. It is better but not significantly on BipedalWalker, DDPG is better on Swimmer (Holm p = 0.054), there is no difference on Pusher and Pendulum, and both methods fail on Humanoid, HumanoidStandup and MountainCarContinuous. On Swimmer, TD3 underestimates the value, and removing clipped double Q-learning alone brings it close to DDPG.
+
+#### Where each result of the report comes from
+| Report item | Results folder | Made by |
+|---|---|---|
+| Table 2 (TD3 vs DDPG, p-values), Figure 3 (learning curves), Table 10 (maximum average return), Figure 9 (per seed) | `results/paper_1M/` (160 runs) | `stats_part3.py`, `plot_part3_report.py`, `plot_envs.py` |
+| Figure 10: MountainCar with exploration noise 0.5 | `results/mcar_noise05/` | `plot_part3_report.py` |
+| Follow-up 1: Humanoid with lr 3e-4 | `results/humanoid_lr3e-4/` | `plot_part3_report.py` |
+| Follow-up 2: value bias of TD3 and DDPG on Swimmer | `results/swimmer_overestimation/` | `plot_part3_report.py` |
+| Follow-up 3: TD3 without clipped double Q on Swimmer | `results/swimmer_td3_nocdq/` | `plot_part3_report.py` |
+
+Every folder holds the raw curves (`<policy>_<env>_<seed>.npy`, or `.npz` with value estimates for the bias runs), a `summary.md` and the `manifest*.json` files of the jobs that produced them (exact command, git commit, library versions, run times).
+
+Recompute the statistics and the report's figures from the saved results (no training needed):
+```
+python stats_part3.py                 # Table 2: last-10 mean ± 95% t-interval, Welch p, Holm p, Mann-Whitney p
+python plot_part3_report.py           # Figures of Claim 4 -> results/report_figures/
+```
 
 The Box2D environments need extra dependencies:
 ```
@@ -93,4 +112,16 @@ By default the sweep follows the paper's protocol: 400-300 networks, Adam lr 1e-
 
 Finished runs are skipped when the sweep is restarted. The results, logs and `manifest.json` (commands, git commit, library versions) are written to `results/<tag>/`. Arguments after `--` are passed through to `main.py`, for example `python run_envs.py --envs MountainCarContinuous-v0 --tag mcar_noise05 -- --expl_noise 0.5`.
 
-New `main.py` options (the defaults keep the previous behaviour): `--hidden_sizes H1 H2`, `--actor_lr`, `--critic_lr` (TD3 and OurDDPG only) and `--results_dir`. `--policy_noise` and `--noise_clip` are now parsed as floats.
+New `main.py` options (the defaults keep the previous behaviour): `--hidden_sizes H1 H2`, `--actor_lr`, `--critic_lr` (TD3 and OurDDPG only), `--results_dir` and `--no_cdq` (TD3 without clipped double Q-learning: the target uses Q1' instead of min(Q1', Q2'); everything else stays TD3). `--policy_noise` and `--noise_clip` are now parsed as floats.
+
+All commands used for the report (each writes to `results/<tag>/`):
+```
+python run_envs.py --workers 14 --tag paper_1M                                         # main sweep, 160 runs
+python run_envs.py --envs MountainCarContinuous-v0 --tag mcar_noise05 -- --expl_noise 0.5
+python run_envs.py --envs Humanoid-v5 --tag humanoid_lr3e-4 -- --actor_lr 3e-4 --critic_lr 3e-4
+python run_envs.py --overestimation --envs Swimmer-v5 --tag swimmer_overestimation
+python run_envs.py --overestimation --envs Swimmer-v5 --policies TD3 --tag swimmer_td3_nocdq -- --no_cdq
+```
+`--overestimation` runs `overestimation.py` instead of `main.py`: it trains in the same way and also saves, every 10k steps, the critic's value estimate and the true discounted return (Monte Carlo) on the same states.
+
+Compute: about 1,030 CPU-hours on RenkuLab (one core per run, no GPU). One 1M-step run took 4-5 h (6.3-7.3 h on the Humanoid tasks).
