@@ -13,11 +13,11 @@ ENVIRONMENTS = [
     "Hopper-v5",
     "Walker2d-v5",
     "Ant-v5",
-    "Humanoid-v5",
     "InvertedPendulum-v5",
     "InvertedDoublePendulum-v5",
     "Reacher-v5",
 ]
+#"Humanoid-v5" not used
 
 # makes sure no experiments are rerun if they are already run.
 # gets used if a first run can't complete all experiments.
@@ -54,13 +54,12 @@ def run_job(env_name, seed, max_timesteps, eval_freq):
         "--max_timesteps", str(max_timesteps),
         "--eval_freq", str(eval_freq),
     ]
-
+    # HalfCheetah and Ant have 10000 while others have 1000 (default)
     if env_name in {
-        "InvertedPendulum-v5",
-        "InvertedDoublePendulum-v5",
-        "Reacher-v5",
+        "HalfCheetah-v5",
+        "Ant-v5"
     }:
-        command += ["--start_timesteps", "1000"]
+        command += ["--start_timesteps", "10000"]
 
     child_env = os.environ.copy()
     child_env["OMP_NUM_THREADS"] = "1"
@@ -92,7 +91,7 @@ def run_job(env_name, seed, max_timesteps, eval_freq):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--max_timesteps", type=int, default=100_000)
+    parser.add_argument("--max_timesteps", type=int, default=1_000_000)
     parser.add_argument("--eval_freq", type=int, default=5_000)
     args = parser.parse_args()
 
@@ -108,14 +107,15 @@ def main():
     (ROOT / "results").mkdir(exist_ok=True)
 
     expected_evaluations = 1 + args.max_timesteps // args.eval_freq
+    amount_seeds = 10
     jobs = [
         (env, seed)
-        for seed in range(10)
+        for seed in range(0,amount_seeds)
         for env in ENVIRONMENTS
         if not result_is_complete(env, seed, expected_evaluations)
     ]
 
-    total_jobs = len(ENVIRONMENTS) * 10
+    total_jobs = len(ENVIRONMENTS) * amount_seeds
     print(f"Skipping {total_jobs - len(jobs)} complete runs; scheduling {len(jobs)}.")
     # handle failures such that all jobs at least start once
     failures = []

@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def plot_figure5(learning_curves_dir=None, output_path=None, show=True):
+def plot_figure5(learning_curves_dir=None, output_path=None, show=True, eval_freq=5_000):
     # change folder her or in the functional argument
     root = Path(learning_curves_dir) if learning_curves_dir else (
         Path(__file__).resolve().parent / "learning_curves"
@@ -34,7 +34,8 @@ def plot_figure5(learning_curves_dir=None, output_path=None, show=True):
     fig, axes = plt.subplots(
         rows, columns, figsize=(4.5 * columns, 3.2 * rows), squeeze=False
     )
-    timesteps = np.arange(1, 201) * 5_000
+    if eval_freq < 1:
+        raise ValueError("eval_freq must be at least 1")
 
     for ax, env_dir in zip(axes.flat, env_dirs):
         files = sorted(env_dir.glob("TD3_*.npy"))
@@ -44,17 +45,32 @@ def plot_figure5(learning_curves_dir=None, output_path=None, show=True):
         runs = []
         for path in files:
             curve = np.load(path, allow_pickle=False)
-            if curve.shape != (201,):
+            if curve.ndim != 1 or len(curve) < 2:
                 raise ValueError(
-                    f"Expected {path} to contain 201 evaluations; got {curve.shape}"
+                    f"Expected {path} to contain an initial evaluation and at "
+                    f"least one periodic evaluation; got {curve.shape}"
                 )
             runs.append(curve[1:])  # Skip the initial random-policy evaluation.
+            #runs.append(curve)  # if I want to plot the first eval at timestep 0
+
+        run_lengths = {len(run) for run in runs}
+        if len(run_lengths) != 1:
+            raise ValueError(
+                f"Learning curves in {env_dir} have different evaluation counts: "
+                f"{sorted(run_lengths)}"
+            )
 
         runs = np.stack(runs)
         mean = runs.mean(axis=0)
         std = runs.std(axis=0)
         title = "Walker2d" if env_dir.name == "Walker" else env_dir.name
-
+        max_mean_index = np.argmax(mean)
+        print(
+            f"{title}: maximum average return = {mean[max_mean_index]:.2f}, "
+            f"standard deviation = {std[max_mean_index]:.2f}"
+        )
+        timesteps = np.arange(1, len(mean) + 1) * eval_freq
+        #timesteps = np.arange(len(mean)) * eval_freq # if I want to plot the first eval at timestep 0
         ax.plot(timesteps, mean, color="C0")
         ax.fill_between(timesteps, mean - std, mean + std, color="C0", alpha=0.2)
         ax.set_title(title)
