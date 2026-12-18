@@ -1,2 +1,5 @@
 /.venv
 /__pycache__
+figure2_run.log
+/results
+/models
