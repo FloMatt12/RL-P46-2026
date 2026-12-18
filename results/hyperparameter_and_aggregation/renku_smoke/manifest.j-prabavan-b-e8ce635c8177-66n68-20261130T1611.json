@@ -1,0 +1,71 @@
+{
+  "launches": [
+    {
+      "time": "2026-11-30T16:11:35",
+      "argv": [
+        "/home/renku/work/RL-P46-2026/run_envs.py",
+        "--envs",
+        "Pendulum-v1",
+        "--policies",
+        "TD3",
+        "--seeds",
+        "1",
+        "--max_timesteps",
+        "20000",
+        "--start_timesteps",
+        "1000",
+        "--eval_freq",
+        "5000",
+        "--workers",
+        "1",
+        "--tag",
+        "renku_smoke"
+      ],
+      "git_commit": "fa72a72f72f2197d2a40cce988cfe0d734369e68",
+      "versions": {
+        "python": "3.13.18",
+        "numpy": "2.5.5",
+        "torch": "2.15.0+cpu",
+        "gymnasium": "1.4.0",
+        "mujoco": "4.0.1",
+        "Box2D": "2.3.10"
+      },
+      "machine": {
+        "platform": "Linux-5.15.0-1123-azure-x86_64-with-glibc2.39",
+        "processor": "x86_64",
+        "cpus": 8
+      }
+    }
+  ],
+  "runs": {
+    "TD3_Pendulum-v1_0": {
+      "command": [
+        "/home/renku/work/RL-P46-2026/main.py",
+        "--policy",
+        "TD3",
+        "--env",
+        "Pendulum-v1",
+        "--seed",
+        "0",
+        "--max_timesteps",
+        "20000",
+        "--start_timesteps",
+        "1000",
+        "--eval_freq",
+        "5000",
+        "--results_dir",
+        "/home/renku/work/RL-P46-2026/results/renku_smoke",
+        "--hidden_sizes",
+        "400",
+        "300",
+        "--actor_lr",
+        "1e-3",
+        "--critic_lr",
+        "1e-3",
+        "--batch_size",
+        "100"
+      ],
+      "seconds": 165
+    }
+  }
+}

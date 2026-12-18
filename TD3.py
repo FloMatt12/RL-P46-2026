@@ -126,7 +126,11 @@ class TD3(object):
 
 			# Compute the target Q value
 			target_Q1, target_Q2 = self.critic_target(next_state, next_action)
+
 			target_Q = torch.min(target_Q1, target_Q2) if self.clipped_double_q else target_Q1
+      #target_Q = torch.max(target_Q1, target_Q2)
+      #target_Q = 0.5 * (target_Q1 + target_Q2)
+      #target_Q = 0.75 * torch.min(target_Q1, target_Q2) + 0.25 * torch.max(target_Q1, target_Q2)
 			target_Q = reward + not_done * self.discount * target_Q
 
 		# Get current Q estimates
